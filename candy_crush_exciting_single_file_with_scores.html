@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>刺激版 Candy Crush 風格小遊戲</title>
+  <style>
+    :root {
+      --bg1: #ffd5ea;
+      --bg2: #fff0c7;
+      --panel: rgba(255,255,255,.82);
+      --text: #4a2d4b;
+      --muted: #7f667a;
+      --accent: #ff4fa0;
+      --accent2: #ffb14d;
+      --accent3: #7a74ff;
+      --shadow: 0 18px 40px rgba(186, 98, 146, .18);
+      --cell: min(9.6vw, 72px);
+      --gap: min(1vw, 8px);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "Noto Sans TC", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 10%, rgba(255,255,255,.55), transparent 24%),
+        radial-gradient(circle at 90% 20%, rgba(255,255,255,.35), transparent 18%),
+        linear-gradient(135deg, #ffd7ea 0%, #fff0c6 60%, #fff9eb 100%);
+    }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 22px;
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 24px;
+    }
+
+    .panel {
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+
+    .title-small {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 33px;
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 10px 0 18px;
+      line-height: 1.6;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      background: rgba(255,255,255,.78);
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.52);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .progress-line { margin: 14px 0 18px; }
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .bar {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(128,128,128,.15);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2), #ffd84f);
+      border-radius: 999px;
+      transition: width .25s ease;
+    }
+
+    .message {
+      min-height: 84px;
+      border-radius: 20px;
+      padding: 14px 16px;
+      background: rgba(255,255,255,.66);
+      color: var(--text);
+      line-height: 1.7;
+      margin-bottom: 14px;
+    }
+
+    .buttons {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    button.ctrl {
+      border: 0;
+      border-radius: 18px;
+      padding: 14px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      color: white;
+      background: linear-gradient(90deg, #ff63aa, #ffba6b);
+      box-shadow: 0 12px 26px rgba(255, 124, 171, .28);
+      transition: transform .12s ease, opacity .2s ease;
+    }
+
+    button.ctrl.secondary {
+      background: linear-gradient(90deg, #8d83ff, #70c4ff);
+      box-shadow: 0 12px 26px rgba(124, 154, 255, .22);
+    }
+
+    button.ctrl:hover { transform: translateY(-1px); }
+    button.ctrl:active { transform: scale(.98); }
+
+    .howto {
+      margin-top: 8px;
+      font-size: 14px;
+      line-height: 1.85;
+      color: var(--muted);
+    }
+
+    .player-box {
+      display: grid;
+      gap: 10px;
+      margin: 0 0 14px;
+      padding: 14px;
+      border-radius: 20px;
+      background: rgba(255,255,255,.66);
+    }
+
+    .player-box label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .player-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .player-row input {
+      flex: 1;
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 15px;
+      color: var(--text);
+      background: rgba(255,255,255,.95);
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.05);
+      outline: none;
+    }
+
+    .player-row input:focus {
+      box-shadow: 0 0 0 3px rgba(255,79,160,.18);
+    }
+
+    .mini-btn {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: white;
+      cursor: pointer;
+      background: linear-gradient(90deg, #ff63aa, #ffba6b);
+      box-shadow: 0 10px 20px rgba(255, 124, 171, .22);
+    }
+
+    .leaderboard {
+      margin-top: 8px;
+      border-radius: 20px;
+      padding: 14px;
+      background: rgba(255,255,255,.66);
+    }
+
+    .leaderboard-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .leaderboard-title {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .leaderboard-list {
+      display: grid;
+      gap: 8px;
+      max-height: 280px;
+      overflow: auto;
+    }
+
+    .leaderboard-item, .leaderboard-empty {
+      display: grid;
+      grid-template-columns: 52px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.88);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.56);
+      font-size: 14px;
+    }
+
+    .leaderboard-empty {
+      grid-template-columns: 1fr;
+      color: var(--muted);
+    }
+
+    .leaderboard-rank {
+      font-weight: 800;
+      color: var(--accent3);
+    }
+
+    .leaderboard-name {
+      font-weight: 700;
+      word-break: break-all;
+    }
+
+    .leaderboard-meta {
+      text-align: right;
+      font-weight: 800;
+    }
+
+    .leaderboard-sub {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+
+    .board-panel {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 680px;
+      position: relative;
+    }
+
+    .board-shell {
+      width: 100%;
+      max-width: 780px;
+      border-radius: 36px;
+      padding: 16px;
+      background: linear-gradient(135deg, #ffd6ec, #ffe8c0);
+      box-shadow: inset 0 0 22px rgba(255,255,255,.55), var(--shadow);
+      position: relative;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, var(--cell));
+      gap: var(--gap);
+      justify-content: center;
+      position: relative;
+      touch-action: none;
+    }
+
+    .cell {
+      width: var(--cell);
+      height: var(--cell);
+      border: 0;
+      border-radius: 22px;
+      font-size: clamp(28px, 4vw, 40px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255,255,255,.88);
+      box-shadow: 0 8px 16px rgba(0,0,0,.08);
+      cursor: pointer;
+      transition: transform .14s ease, box-shadow .14s ease, opacity .2s ease, filter .14s ease;
+      user-select: none;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cell::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(255,255,255,.46), rgba(255,255,255,0));
+      pointer-events: none;
+    }
+
+    .cell:hover { transform: translateY(-1px) scale(1.03); }
+    .cell.selected {
+      box-shadow: 0 0 0 4px rgba(255, 86, 166, .78), 0 10px 20px rgba(0,0,0,.1);
+      filter: saturate(1.13);
+    }
+    .cell.removing { animation: popOut .22s ease forwards; }
+    .cell.fresh { animation: dropIn .22s ease; }
+    .cell.disabled { cursor: default; }
+
+    .special-badge {
+      position: absolute;
+      right: 6px;
+      bottom: 5px;
+      font-size: 14px;
+      line-height: 1;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,.18));
+      z-index: 1;
+    }
+
+    .cell.stripedH {
+      background:
+        repeating-linear-gradient(90deg, rgba(255,79,160,.14), rgba(255,79,160,.14) 10px, rgba(255,255,255,.8) 10px, rgba(255,255,255,.8) 20px),
+        rgba(255,255,255,.92);
+    }
+
+    .cell.stripedV {
+      background:
+        repeating-linear-gradient(0deg, rgba(122,116,255,.14), rgba(122,116,255,.14) 10px, rgba(255,255,255,.8) 10px, rgba(255,255,255,.8) 20px),
+        rgba(255,255,255,.92);
+    }
+
+    .cell.colorBomb {
+      background:
+        radial-gradient(circle at 50% 45%, rgba(255,255,255,.95), rgba(255,255,255,.32) 28%, rgba(0,0,0,.08) 68%, rgba(0,0,0,.16) 100%),
+        linear-gradient(135deg, #ff89c4, #8eb7ff, #ffe271);
+      animation: bombPulse 1s infinite ease-in-out;
+    }
+
+    .particle-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      border-radius: 36px;
+    }
+
+    .particle {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.95);
+      animation: fly 650ms ease-out forwards;
+      box-shadow: 0 0 10px rgba(255,255,255,.85);
+    }
+
+    .shake {
+      animation: shake .22s ease-in-out;
+    }
+
+    .footer-note {
+      text-align: center;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @keyframes popOut {
+      0% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(.35) rotate(12deg); opacity: .12; }
+    }
+
+    @keyframes dropIn {
+      0% { transform: translateY(-18px); opacity: .35; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes bombPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    @keyframes fly {
+      0% { transform: translate(0,0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; }
+    }
+
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-4px); }
+      100% { transform: translateX(0); }
+    }
+
+    @media (max-width: 980px) {
+      .wrap { grid-template-columns: 1fr; }
+      .board-panel { min-height: auto; }
+    }
+
+    @media (max-width: 560px) {
+      .wrap { padding: 14px; gap: 14px; }
+      .panel { padding: 16px; border-radius: 22px; }
+      .board-shell { padding: 10px; border-radius: 24px; }
+      .cell { border-radius: 16px; }
+      h1 { font-size: 28px; }
+      .particle-layer { border-radius: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <aside class="panel">
+      <div class="title-small">刺激加強版</div>
+      <h1>Candy Crush 風格</h1>
+      <div class="subtitle">已加入拖曳交換、特殊糖果、整排爆炸、彩虹炸彈與更強烈音效。</div>
+
+      <div class="stats">
+        <div class="stat"><div class="stat-label">分數</div><div class="stat-value" id="score">0</div></div>
+        <div class="stat"><div class="stat-label">剩餘時間</div><div class="stat-value" id="time">120s</div></div>
+        <div class="stat"><div class="stat-label">段位</div><div class="stat-value" id="rank">暖身中</div></div>
+        <div class="stat"><div class="stat-label">連鎖</div><div class="stat-value" id="combo">0</div></div>
+      </div>
+
+      <div class="progress-line">
+        <div class="progress-head"><span>目標分數</span><strong id="target">3500</strong></div>
+        <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+      </div>
+
+      <div class="player-box">
+        <label for="playerName">玩家名字</label>
+        <div class="player-row">
+          <input id="playerName" type="text" maxlength="20" placeholder="請輸入玩家名字" />
+          <button class="mini-btn" id="saveNameBtn" type="button">套用</button>
+        </div>
+      </div>
+
+      <div class="message" id="message">拖曳或點擊相鄰糖果交換。四連會生成條紋糖，五連會生成彩虹炸彈。</div>
+
+      <div class="buttons">
+        <button class="ctrl" id="restartBtn">重新開始</button>
+        <button class="ctrl secondary" id="soundBtn">音效：開啟</button>
+      </div>
+
+      <div class="leaderboard">
+        <div class="leaderboard-head">
+          <div class="leaderboard-title">玩家最終得分排名</div>
+          <button class="mini-btn" id="clearScoresBtn" type="button">清除紀錄</button>
+        </div>
+        <div class="leaderboard-list" id="leaderboardList"></div>
+      </div>
+
+      <div class="howto">
+        1. 可用滑鼠拖曳，或先點一顆再點鄰近一顆。<br>
+        2. 四連：產生條紋糖，清除整排或整列。<br>
+        3. 五連：產生彩虹炸彈，和任一糖果交換可清掉同類型。<br>
+        4. 連鎖越多，爆得越誇張，分數也越高。<br>
+        5. 第一次操作時，瀏覽器會啟用音效。
+      </div>
+    </aside>
+
+    <main class="panel board-panel">
+      <div style="width:100%;max-width:780px;">
+        <div class="board-shell" id="boardShell">
+          <div class="particle-layer" id="particleLayer"></div>
+          <div class="board" id="board"></div>
+        </div>
+        <div class="footer-note">單一 HTML 檔，可直接雙擊開啟或上傳網站使用</div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const SIZE = 8;
+    const TYPES = ["🍒", "🍋", "🍇", "🍉", "🍬", "🫐"];
+    const TARGET_SCORE = 3500;
+    const GAME_TIME = 120;
+
+    const boardEl = document.getElementById('board');
+    const boardShell = document.getElementById('boardShell');
+    const particleLayer = document.getElementById('particleLayer');
+    const scoreEl = document.getElementById('score');
+    const timeEl = document.getElementById('time');
+    const rankEl = document.getElementById('rank');
+    const comboEl = document.getElementById('combo');
+    const messageEl = document.getElementById('message');
+    const barFillEl = document.getElementById('barFill');
+    const restartBtn = document.getElementById('restartBtn');
+    const soundBtn = document.getElementById('soundBtn');
+    const playerNameInput = document.getElementById('playerName');
+    const saveNameBtn = document.getElementById('saveNameBtn');
+    const clearScoresBtn = document.getElementById('clearScoresBtn');
+    const leaderboardList = document.getElementById('leaderboardList');
+
+    let board = [];
+    let selected = null;
+    let score = 0;
+    let combo = 0;
+    let timeLeft = GAME_TIME;
+    let busy = false;
+    let timer = null;
+    let soundEnabled = true;
+    let audioCtx = null;
+    let dragStart = null;
+    let currentPlayerName = '';
+    let gameResultSaved = false;
+
+    const STORAGE_KEYS = {
+      currentPlayer: 'candyCrushCurrentPlayer',
+      leaderboard: 'candyCrushLeaderboard'
+    };
+
+
+    function escapeHtml(text) {
+      return String(text).replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+    function normalizePlayerName(name) {
+      const cleaned = String(name || '').trim().replace(/\s+/g, ' ');
+      return cleaned.slice(0, 20);
+    }
+
+    function getLeaderboard() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.leaderboard);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        return [];
+      }
+    }
+
+    function saveLeaderboard(entries) {
+      localStorage.setItem(STORAGE_KEYS.leaderboard, JSON.stringify(entries));
+    }
+
+    function getCurrentPlayerName() {
+      const saved = localStorage.getItem(STORAGE_KEYS.currentPlayer) || '';
+      return normalizePlayerName(saved) || '未命名玩家';
+    }
+
+    function applyPlayerName(name) {
+      currentPlayerName = normalizePlayerName(name) || '未命名玩家';
+      localStorage.setItem(STORAGE_KEYS.currentPlayer, currentPlayerName);
+      playerNameInput.value = currentPlayerName === '未命名玩家' ? '' : currentPlayerName;
+      setMessage(`目前玩家：${currentPlayerName}`);
+    }
+
+    function formatSavedTime(isoString) {
+      const d = new Date(isoString);
+      if (Number.isNaN(d.getTime())) return '';
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function renderLeaderboard() {
+      const entries = getLeaderboard().sort((a, b) => {
+        if ((b.score || 0) !== (a.score || 0)) return (b.score || 0) - (a.score || 0);
+        return new Date(b.savedAt || 0) - new Date(a.savedAt || 0);
+      });
+      if (!entries.length) {
+        leaderboardList.innerHTML = '<div class="leaderboard-empty">目前還沒有任何玩家紀錄</div>';
+        return;
+      }
+      leaderboardList.innerHTML = entries.map((entry, index) => `
+        <div class="leaderboard-item">
+          <div class="leaderboard-rank">#${index + 1}</div>
+          <div>
+            <div class="leaderboard-name">${escapeHtml(entry.name || '未命名玩家')}</div>
+            <span class="leaderboard-sub">${escapeHtml(entry.rankText || '')} ・ ${escapeHtml(formatSavedTime(entry.savedAt))}</span>
+          </div>
+          <div class="leaderboard-meta">${Number(entry.score || 0).toLocaleString()}<span class="leaderboard-sub">分</span></div>
+        </div>
+      `).join('');
+    }
+
+    function saveFinalScore() {
+      if (gameResultSaved) return;
+      const name = currentPlayerName || getCurrentPlayerName();
+      const entry = {
+        name,
+        score,
+        rankText: getRankText(),
+        savedAt: new Date().toISOString()
+      };
+      const entries = getLeaderboard();
+      entries.push(entry);
+      entries.sort((a, b) => {
+        if ((b.score || 0) !== (a.score || 0)) return (b.score || 0) - (a.score || 0);
+        return new Date(b.savedAt || 0) - new Date(a.savedAt || 0);
+      });
+      saveLeaderboard(entries.slice(0, 30));
+      renderLeaderboard();
+      gameResultSaved = true;
+      const rankNumber = getLeaderboard().findIndex(e => e.savedAt === entry.savedAt && e.name === entry.name && e.score === entry.score) + 1;
+      setMessage(`時間到！${name} 本次得分 ${score}，評價：${getRankText()}，目前排名第 ${rankNumber} 名`);
+    }
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(type, duration = 0.1, frequency = 440, volume = 0.035) {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(frequency, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(volume, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function soundSelect() { playTone('triangle', 0.08, 720, 0.03); }
+    function soundSwap() { playTone('square', 0.08, 470, 0.03); setTimeout(() => playTone('square', 0.07, 620, 0.024), 40); }
+    function soundInvalid() { playTone('sawtooth', 0.09, 210, 0.03); }
+    function soundClear(chain, count) {
+      const base = 420 + Math.min(chain, 7) * 65;
+      playTone('triangle', 0.08, base, 0.04);
+      setTimeout(() => playTone('triangle', 0.08, base + 140, 0.036), 55);
+      if (count >= 4) setTimeout(() => playTone('sine', 0.12, base + 260, 0.032), 115);
+    }
+    function soundSpecial() {
+      playTone('triangle', 0.1, 760, 0.04);
+      setTimeout(() => playTone('triangle', 0.12, 980, 0.035), 70);
+      setTimeout(() => playTone('sine', 0.14, 1230, 0.03), 150);
+    }
+    function soundBomb() {
+      playTone('square', 0.08, 330, 0.035);
+      setTimeout(() => playTone('square', 0.12, 240, 0.032), 50);
+      setTimeout(() => playTone('triangle', 0.2, 820, 0.03), 130);
+    }
+    function soundShuffle() {
+      playTone('sine', 0.1, 520, 0.03);
+      setTimeout(() => playTone('sine', 0.1, 700, 0.03), 70);
+      setTimeout(() => playTone('sine', 0.12, 930, 0.028), 140);
+    }
+    function soundGameOver() {
+      playTone('triangle', 0.18, 510, 0.03);
+      setTimeout(() => playTone('triangle', 0.2, 410, 0.028), 160);
+      setTimeout(() => playTone('triangle', 0.22, 320, 0.026), 330);
+    }
+
+    function randomCandy() {
+      return TYPES[Math.floor(Math.random() * TYPES.length)];
+    }
+
+    function createCell(row, col, type = randomCandy(), special = null) {
+      return {
+        id: `${row}-${col}-${Math.random().toString(36).slice(2, 9)}`,
+        row, col, type, special,
+        removing: false,
+        fresh: false,
+      };
+    }
+
+    function cloneBoard(src) {
+      return src.map(row => row.map(cell => cell ? ({ ...cell }) : null));
+    }
+
+    function serializePos(r, c) { return `${r}-${c}`; }
+    function parsePos(key) { return key.split('-').map(Number); }
+
+    function analyzeMatches(src) {
+      const matched = new Set();
+      const groups = [];
+
+      for (let row = 0; row < SIZE; row++) {
+        let start = 0;
+        while (start < SIZE) {
+          let end = start + 1;
+          while (end < SIZE && src[row][end] && src[row][start] && src[row][end].type === src[row][start].type) end++;
+          const len = end - start;
+          if (len >= 3) {
+            const cells = [];
+            for (let c = start; c < end; c++) {
+              matched.add(serializePos(row, c));
+              cells.push({ row, col: c });
+            }
+            groups.push({ orientation: 'H', cells, length: len, type: src[row][start].type });
+          }
+          start = end;
+        }
+      }
+
+      for (let col = 0; col < SIZE; col++) {
+        let start = 0;
+        while (start < SIZE) {
+          let end = start + 1;
+          while (end < SIZE && src[end][col] && src[start][col] && src[end][col].type === src[start][col].type) end++;
+          const len = end - start;
+          if (len >= 3) {
+            const cells = [];
+            for (let r = start; r < end; r++) {
+              matched.add(serializePos(r, col));
+              cells.push({ row: r, col });
+            }
+            groups.push({ orientation: 'V', cells, length: len, type: src[start][col].type });
+          }
+          start = end;
+        }
+      }
+
+      return { matched, groups };
+    }
+
+    function createBoard() {
+      const src = Array.from({ length: SIZE }, (_, r) =>
+        Array.from({ length: SIZE }, (_, c) => createCell(r, c))
+      );
+      let info = analyzeMatches(src);
+      while (info.matched.size > 0) {
+        for (const key of info.matched) {
+          const [r, c] = parsePos(key);
+          src[r][c] = createCell(r, c);
+        }
+        info = analyzeMatches(src);
+      }
+      return src;
+    }
+
+    function swapCells(src, a, b) {
+      const next = cloneBoard(src);
+      const temp = next[a.row][a.col];
+      next[a.row][a.col] = { ...next[b.row][b.col], row: a.row, col: a.col };
+      next[b.row][b.col] = { ...temp, row: b.row, col: b.col };
+      return next;
+    }
+
+    function areAdjacent(a, b) {
+      return Math.abs(a.row - b.row) + Math.abs(a.col - b.col) === 1;
+    }
+
+    function inBounds(r, c) {
+      return r >= 0 && r < SIZE && c >= 0 && c < SIZE;
+    }
+
+    function collapseBoard(src) {
+      const next = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+      for (let col = 0; col < SIZE; col++) {
+        let writeRow = SIZE - 1;
+        for (let row = SIZE - 1; row >= 0; row--) {
+          const cell = src[row][col];
+          if (cell) {
+            next[writeRow][col] = { ...cell, row: writeRow, col, removing: false, fresh: false };
+            writeRow--;
+          }
+        }
+        while (writeRow >= 0) {
+          next[writeRow][col] = { ...createCell(writeRow, col), fresh: true };
+          writeRow--;
+        }
+      }
+      return next;
+    }
+
+    function hasPossibleMoves(src) {
+      for (let row = 0; row < SIZE; row++) {
+        for (let col = 0; col < SIZE; col++) {
+          const cell = src[row][col];
+          const dirs = [[0,1],[1,0]];
+          for (const [dr, dc] of dirs) {
+            const nr = row + dr, nc = col + dc;
+            if (!inBounds(nr, nc)) continue;
+            const other = src[nr][nc];
+            if (cell.special === 'colorBomb' || other.special === 'colorBomb') return true;
+            const test = swapCells(src, { row, col }, { row: nr, col: nc });
+            if (analyzeMatches(test).matched.size > 0) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function shuffleBoard(src) {
+      let flat = src.flat().map(c => ({ type: c.type, special: null }));
+      let attempts = 0;
+      while (attempts < 200) {
+        flat = [...flat].sort(() => Math.random() - 0.5);
+        const shuffled = Array.from({ length: SIZE }, (_, row) =>
+          Array.from({ length: SIZE }, (_, col) => createCell(row, col, flat[row * SIZE + col].type))
+        );
+        if (analyzeMatches(shuffled).matched.size === 0 && hasPossibleMoves(shuffled)) return shuffled;
+        attempts++;
+      }
+      return createBoard();
+    }
+
+    function wait(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function getRankText() {
+      if (score >= 6500) return '糖果傳奇';
+      if (score >= 5000) return '糖果大師';
+      if (score >= 3500) return '甜點高手';
+      if (score >= 1800) return '爆破新星';
+      return '暖身中';
+    }
+
+    function setMessage(text) {
+      messageEl.textContent = text;
+    }
+
+    function badgeForSpecial(special) {
+      if (special === 'stripedH') return '↔';
+      if (special === 'stripedV') return '↕';
+      if (special === 'colorBomb') return '✦';
+      return '';
+    }
+
+    function spawnParticles(count = 18) {
+      const rect = boardShell.getBoundingClientRect();
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        const x = Math.random() * rect.width;
+        const y = Math.random() * rect.height;
+        p.style.left = `${x}px`;
+        p.style.top = `${y}px`;
+        p.style.setProperty('--dx', `${(Math.random() - 0.5) * 240}px`);
+        p.style.setProperty('--dy', `${(Math.random() - 0.5) * 240}px`);
+        p.style.background = ['#fff','#ffd56b','#ff84b8','#8cc9ff'][Math.floor(Math.random() * 4)];
+        particleLayer.appendChild(p);
+        setTimeout(() => p.remove(), 700);
+      }
+    }
+
+    function boardShake() {
+      boardShell.classList.remove('shake');
+      void boardShell.offsetWidth;
+      boardShell.classList.add('shake');
+      setTimeout(() => boardShell.classList.remove('shake'), 250);
+    }
+
+    function render() {
+      boardEl.innerHTML = '';
+      for (const cell of board.flat()) {
+        const btn = document.createElement('button');
+        btn.className = 'cell';
+        btn.dataset.row = cell.row;
+        btn.dataset.col = cell.col;
+        if (selected && selected.row === cell.row && selected.col === cell.col) btn.classList.add('selected');
+        if (cell.removing) btn.classList.add('removing');
+        if (cell.fresh) btn.classList.add('fresh');
+        if (cell.special) btn.classList.add(cell.special);
+        if (busy || timeLeft <= 0) btn.classList.add('disabled');
+
+        btn.textContent = cell.special === 'colorBomb' ? '💣' : cell.type;
+
+        const badge = badgeForSpecial(cell.special);
+        if (badge && cell.special !== 'colorBomb') {
+          const span = document.createElement('span');
+          span.className = 'special-badge';
+          span.textContent = badge;
+          btn.appendChild(span);
+        }
+
+        btn.addEventListener('click', () => handleCellClick(cell));
+        btn.addEventListener('pointerdown', (e) => {
+          dragStart = { row: cell.row, col: cell.col, x: e.clientX, y: e.clientY };
+        });
+        btn.addEventListener('pointerup', (e) => handlePointerUp(cell, e));
+        boardEl.appendChild(btn);
+      }
+      scoreEl.textContent = score;
+      timeEl.textContent = `${timeLeft}s`;
+      rankEl.textContent = getRankText();
+      comboEl.textContent = combo;
+      barFillEl.style.width = `${Math.min(100, (score / TARGET_SCORE) * 100)}%`;
+      soundBtn.textContent = `音效：${soundEnabled ? '開啟' : '關閉'}`;
+    }
+
+    function handlePointerUp(cell, e) {
+      if (!dragStart || busy || timeLeft <= 0) return;
+      const dx = e.clientX - dragStart.x;
+      const dy = e.clientY - dragStart.y;
+      if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
+      let target = null;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        target = { row: dragStart.row, col: dragStart.col + (dx > 0 ? 1 : -1) };
+      } else {
+        target = { row: dragStart.row + (dy > 0 ? 1 : -1), col: dragStart.col };
+      }
+      dragStart = null;
+      if (!inBounds(target.row, target.col)) return;
+      trySwap({ row: cell.row, col: cell.col }, target, true);
+    }
+
+    function specialBlastPositions(src, positions) {
+      const add = (r, c) => { if (inBounds(r, c)) positions.add(serializePos(r, c)); };
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const key of [...positions]) {
+          const [r, c] = parsePos(key);
+          const cell = src[r][c];
+          if (!cell || !cell.special) continue;
+          if (cell.special === 'stripedH') {
+            for (let cc = 0; cc < SIZE; cc++) {
+              const k = serializePos(r, cc);
+              if (!positions.has(k)) { positions.add(k); changed = true; }
+            }
+          } else if (cell.special === 'stripedV') {
+            for (let rr = 0; rr < SIZE; rr++) {
+              const k = serializePos(rr, c);
+              if (!positions.has(k)) { positions.add(k); changed = true; }
+            }
+          } else if (cell.special === 'colorBomb') {
+            for (let rr = 0; rr < SIZE; rr++) for (let cc = 0; cc < SIZE; cc++) {
+              const k = serializePos(rr, cc);
+              if (!positions.has(k)) { positions.add(k); changed = true; }
+            }
+          }
+        }
+      }
+      return positions;
+    }
+
+    function specialSwapClear(src, a, b) {
+      const cellA = src[a.row][a.col];
+      const cellB = src[b.row][b.col];
+      const positions = new Set();
+
+      if (cellA.special === 'colorBomb' && cellB.special === 'colorBomb') {
+        for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) positions.add(serializePos(r, c));
+        return positions;
+      }
+
+      if (cellA.special === 'colorBomb' || cellB.special === 'colorBomb') {
+        const targetType = cellA.special === 'colorBomb' ? cellB.type : cellA.type;
+        for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+          if (src[r][c].type === targetType || src[r][c].special === 'colorBomb') positions.add(serializePos(r, c));
+        }
+        return positions;
+      }
+
+      if (cellA.special || cellB.special) {
+        positions.add(serializePos(a.row, a.col));
+        positions.add(serializePos(b.row, b.col));
+        specialBlastPositions(src, positions);
+        return positions;
+      }
+
+      return null;
+    }
+
+    async function animateResolve(startBoard, swapA = null, swapB = null, chain = 1) {
+      let working = cloneBoard(startBoard);
+      let localChain = chain;
+      let totalGained = 0;
+
+      while (true) {
+        let info = analyzeMatches(working);
+        let toRemove = new Set(info.matched);
+
+        if (localChain === chain && swapA && swapB) {
+          const specialResult = specialSwapClear(working, swapA, swapB);
+          if (specialResult) {
+            toRemove = specialBlastPositions(working, specialResult);
+            soundBomb();
+            spawnParticles(28);
+            boardShake();
+          }
+        }
+
+        if (toRemove.size === 0) break;
+
+        let spawnedSpecial = false;
+        if (info.groups.length > 0) {
+          for (const group of info.groups) {
+            if (group.length >= 5) {
+              const anchor = (swapA && group.cells.some(c => c.row === swapA.row && c.col === swapA.col)) ? swapA :
+                             (swapB && group.cells.some(c => c.row === swapB.row && c.col === swapB.col)) ? swapB :
+                             group.cells[Math.floor(group.cells.length / 2)];
+              const key = serializePos(anchor.row, anchor.col);
+              if (toRemove.has(key)) {
+                toRemove.delete(key);
+                working[anchor.row][anchor.col] = {
+                  ...working[anchor.row][anchor.col],
+                  type: working[anchor.row][anchor.col].type,
+                  special: 'colorBomb',
+                  removing: false
+                };
+                spawnedSpecial = true;
+                soundSpecial();
+              }
+            } else if (group.length === 4) {
+              const anchor = (swapA && group.cells.some(c => c.row === swapA.row && c.col === swapA.col)) ? swapA :
+                             (swapB && group.cells.some(c => c.row === swapB.row && c.col === swapB.col)) ? swapB :
+                             group.cells[1];
+              const key = serializePos(anchor.row, anchor.col);
+              if (toRemove.has(key)) {
+                toRemove.delete(key);
+                working[anchor.row][anchor.col] = {
+                  ...working[anchor.row][anchor.col],
+                  special: group.orientation === 'H' ? 'stripedH' : 'stripedV',
+                  removing: false
+                };
+                spawnedSpecial = true;
+                soundSpecial();
+              }
+            }
+          }
+        }
+
+        toRemove = specialBlastPositions(working, toRemove);
+
+        for (const key of toRemove) {
+          const [r, c] = parsePos(key);
+          if (working[r][c]) working[r][c].removing = true;
+        }
+        board = cloneBoard(working);
+        render();
+        soundClear(localChain, toRemove.size);
+        spawnParticles(Math.min(14 + toRemove.size, 32));
+
+        const gained = toRemove.size * 70 + Math.max(0, localChain - 1) * 60 + (spawnedSpecial ? 180 : 0);
+        totalGained += gained;
+        combo = localChain;
+        setMessage(`連鎖 x${localChain}！爆掉 ${toRemove.size} 顆糖果`);
+        await wait(230);
+
+        for (const key of toRemove) {
+          const [r, c] = parsePos(key);
+          working[r][c] = null;
+        }
+
+        board = collapseBoard(working);
+        render();
+        await wait(240);
+
+        working = board.map(row => row.map(cell => ({ ...cell, removing: false, fresh: false })));
+        board = working;
+        render();
+
+        swapA = null;
+        swapB = null;
+        localChain++;
+      }
+
+      if (!hasPossibleMoves(working)) {
+        working = shuffleBoard(working);
+        board = working;
+        setMessage('盤面已重新洗牌！');
+        soundShuffle();
+        spawnParticles(18);
+        render();
+        await wait(260);
+      }
+
+      if (totalGained > 0) score += totalGained;
+      combo = 0;
+      render();
+      return working;
+    }
+
+    async function trySwap(a, b, fromDrag = false) {
+      if (busy || timeLeft <= 0) return;
+      if (!areAdjacent(a, b)) return;
+      initAudio();
+
+      busy = true;
+      board = swapCells(board, a, b);
+      render();
+      soundSwap();
+      await wait(150);
+
+      const immediateSpecial = specialSwapClear(board, a, b);
+      const hasMatch = analyzeMatches(board).matched.size > 0;
+
+      if (!hasMatch && !immediateSpecial) {
+        board = swapCells(board, a, b);
+        setMessage('這次沒有連線，再試一次！');
+        soundInvalid();
+        boardShake();
+        render();
+        await wait(160);
+        busy = false;
+        selected = null;
+        render();
+        return;
+      }
+
+      board = await animateResolve(board, a, b, 1);
+      busy = false;
+      selected = null;
+      render();
+    }
+
+    async function handleCellClick(cell) {
+      if (busy || timeLeft <= 0) return;
+      initAudio();
+
+      if (!selected) {
+        selected = { row: cell.row, col: cell.col };
+        soundSelect();
+        render();
+        return;
+      }
+
+      if (selected.row === cell.row && selected.col === cell.col) {
+        selected = null;
+        render();
+        return;
+      }
+
+      if (!areAdjacent(selected, cell)) {
+        selected = { row: cell.row, col: cell.col };
+        soundSelect();
+        render();
+        return;
+      }
+
+      const a = { ...selected };
+      const b = { row: cell.row, col: cell.col };
+      await trySwap(a, b, false);
+    }
+
+    function startTimer() {
+      clearInterval(timer);
+      timer = setInterval(() => {
+        timeLeft--;
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          clearInterval(timer);
+          saveFinalScore();
+          soundGameOver();
+          spawnParticles(26);
+        }
+        render();
+      }, 1000);
+    }
+
+    function resetGame() {
+      clearInterval(timer);
+      selected = null;
+      score = 0;
+      combo = 0;
+      timeLeft = GAME_TIME;
+      busy = false;
+      gameResultSaved = false;
+      currentPlayerName = getCurrentPlayerName();
+      playerNameInput.value = currentPlayerName === '未命名玩家' ? '' : currentPlayerName;
+      board = createBoard();
+      if (!hasPossibleMoves(board)) board = shuffleBoard(board);
+      setMessage(`新遊戲開始！目前玩家：${currentPlayerName}`);
+      renderLeaderboard();
+      render();
+      startTimer();
+    }
+
+    restartBtn.addEventListener('click', () => {
+      initAudio();
+  
+    saveNameBtn.addEventListener('click', () => {
+      applyPlayerName(playerNameInput.value);
+      render();
+    });
+
+    playerNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        applyPlayerName(playerNameInput.value);
+        render();
+      }
+    });
+
+    clearScoresBtn.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEYS.leaderboard);
+      renderLeaderboard();
+      setMessage('玩家排名紀錄已清除');
+    });
+
+    currentPlayerName = getCurrentPlayerName();
+    renderLeaderboard();
+
+    resetGame();
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      initAudio();
+      render();
+      if (soundEnabled) soundSelect();
+    });
+
+
+    saveNameBtn.addEventListener('click', () => {
+      applyPlayerName(playerNameInput.value);
+      render();
+    });
+
+    playerNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        applyPlayerName(playerNameInput.value);
+        render();
+      }
+    });
+
+    clearScoresBtn.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEYS.leaderboard);
+      renderLeaderboard();
+      setMessage('玩家排名紀錄已清除');
+    });
+
+    currentPlayerName = getCurrentPlayerName();
+    renderLeaderboard();
+
+    resetGame();
+  </script>
+</body>
+</html>

@@ -504,6 +504,8 @@
     </main>
   </div>
 
+  <audio id="bgm" src="music02.mp3" loop autoplay preload="auto"></audio>
+
   <script>
     const SIZE = 8;
     const TYPES = ["🍒", "🍋", "🍇", "🍉", "🍬", "🫐"];
@@ -525,6 +527,7 @@
     const saveNameBtn = document.getElementById('saveNameBtn');
     const clearScoresBtn = document.getElementById('clearScoresBtn');
     const leaderboardList = document.getElementById('leaderboardList');
+    const bgm = document.getElementById('bgm');
 
     let board = [];
     let selected = null;
@@ -536,6 +539,8 @@
     let soundEnabled = true;
     let audioCtx = null;
     let dragStart = null;
+    let bgmStarted = false;
+    let bgmUserUnlocked = false;
     let currentPlayerName = '';
     let gameResultSaved = false;
 
@@ -636,18 +641,40 @@
       setMessage(`時間到！${name} 本次得分 ${score}，評價：${getRankText()}，目前排名第 ${rankNumber} 名`);
     }
 
+    function startBgm(force = false) {
+      if (!bgm) return;
+      if (!soundEnabled && !force) return;
+      bgm.volume = 0.35;
+      const playPromise = bgm.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise.then(() => {
+          bgmStarted = true;
+        }).catch(() => {});
+      }
+    }
+
     function initAudio() {
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (AC) audioCtx = new AC();
       }
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      startBgm();
+    }
+
+    function unlockStageAudio() {
+      if (bgmUserUnlocked) return;
+      bgmUserUnlocked = true;
+      initAudio();
+      startBgm(true);
     }
 
     function playTone(type, duration = 0.1, frequency = 440, volume = 0.035) {
       if (!soundEnabled) return;
+      volume *= 15;
       initAudio();
       if (!audioCtx) return;
+      volume = Math.min(volume, 0.45);
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -1199,42 +1226,27 @@
       renderLeaderboard();
       render();
       startTimer();
+      startBgm(true);
     }
 
     restartBtn.addEventListener('click', () => {
       initAudio();
-  
-    saveNameBtn.addEventListener('click', () => {
-      applyPlayerName(playerNameInput.value);
-      render();
-    });
-
-    playerNameInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        applyPlayerName(playerNameInput.value);
-        render();
-      }
-    });
-
-    clearScoresBtn.addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_KEYS.leaderboard);
-      renderLeaderboard();
-      setMessage('玩家排名紀錄已清除');
-    });
-
-    currentPlayerName = getCurrentPlayerName();
-    renderLeaderboard();
-
-    resetGame();
+      resetGame();
     });
 
     soundBtn.addEventListener('click', () => {
       soundEnabled = !soundEnabled;
       initAudio();
+      if (bgm) {
+        if (soundEnabled) {
+          startBgm(true);
+        } else {
+          bgm.pause();
+        }
+      }
       render();
       if (soundEnabled) soundSelect();
     });
-
 
     saveNameBtn.addEventListener('click', () => {
       applyPlayerName(playerNameInput.value);
@@ -1256,6 +1268,13 @@
 
     currentPlayerName = getCurrentPlayerName();
     renderLeaderboard();
+
+    // 舞台版：頁面載入後先嘗試播放，並在第一次互動時強制解鎖音訊
+    window.addEventListener('load', () => {
+      startBgm(true);
+    });
+    document.addEventListener('pointerdown', unlockStageAudio, { once: true });
+    document.addEventListener('keydown', unlockStageAudio, { once: true });
 
     resetGame();
   </script>
